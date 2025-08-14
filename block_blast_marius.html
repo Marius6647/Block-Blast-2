@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Block Blast - Creat de MARIUS</title>
+<style>
+    body {
+        background-color: yellow;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        user-select: none;
+    }
+    h1 {
+        margin-top: 10px;
+        color: #333;
+        text-shadow: 2px 2px #fff;
+    }
+    #gameCanvas {
+        background-color: #fff8dc;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        margin-top: 10px;
+        border: 4px solid #333;
+    }
+</style>
+</head>
+<body>
+<h1>Block Blast - Creat de MARIUS</h1>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const gridSize = 8;
+const cellSize = canvas.width / gridSize;
+let grid = Array.from({length: gridSize}, () => Array(gridSize).fill(null));
+
+let shapes = [];
+let selectedShape = null;
+let shapeColors = ["#ff5733","#33ff57","#3357ff","#ff33a6","#ff9633","#33fff7","#a833ff"];
+
+function generateShape() {
+    const shape = [];
+    const size = Math.floor(Math.random() * 3) + 1;
+    for (let r = 0; r < size; r++) {
+        shape.push([]);
+        for (let c = 0; c < size; c++) {
+            shape[r].push(Math.random() < 0.5 ? null : randomColor());
+        }
+    }
+    if (!shape.flat().some(c => c)) return generateShape();
+    return shape;
+}
+
+function randomColor() {
+    return shapeColors[Math.floor(Math.random() * shapeColors.length)];
+}
+
+function newShapes() {
+    shapes = [generateShape(), generateShape(), generateShape()];
+}
+newShapes();
+
+function drawGrid() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+            ctx.strokeStyle = "#ccc";
+            ctx.strokeRect(c*cellSize, r*cellSize, cellSize, cellSize);
+            if (grid[r][c]) {
+                ctx.fillStyle = grid[r][c];
+                ctx.fillRect(c*cellSize, r*cellSize, cellSize, cellSize);
+                glowEffect(c, r);
+            }
+        }
+    }
+}
+
+function glowEffect(c, r) {
+    ctx.shadowColor = "white";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = grid[r][c];
+    ctx.fillRect(c*cellSize, r*cellSize, cellSize, cellSize);
+    ctx.shadowBlur = 0;
+}
+
+function canPlace(shape, row, col) {
+    for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+                if (row + r >= gridSize || col + c >= gridSize || grid[row+r][col+c]) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+function placeShape(shape, row, col) {
+    for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+                grid[row+r][col+c] = shape[r][c];
+            }
+        }
+    }
+    playPlaceSound();
+    checkLines();
+}
+
+function checkLines() {
+    for (let r = 0; r < gridSize; r++) {
+        if (grid[r].every(cell => cell)) {
+            grid[r].fill(null);
+        }
+    }
+    for (let c = 0; c < gridSize; c++) {
+        if (grid.every(row => row[c])) {
+            for (let r = 0; r < gridSize; r++) {
+                grid[r][c] = null;
+            }
+        }
+    }
+}
+
+canvas.addEventListener('click', e => {
+    const col = Math.floor(e.offsetX / cellSize);
+    const row = Math.floor(e.offsetY / cellSize);
+    if (selectedShape && canPlace(selectedShape, row, col)) {
+        placeShape(selectedShape, row, col);
+        selectedShape = null;
+        newShapes();
+    } else if (!selectedShape) {
+        selectedShape = shapes[0]; // Simplificat pentru demo
+    }
+});
+
+function playPlaceSound() {
+    let audio = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA...'); // un mic sunet encoded
+    audio.play();
+}
+
+function gameOver() {
+    let audio = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA...'); // sunet trist
+    audio.play();
+}
+
+function loop() {
+    drawGrid();
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
